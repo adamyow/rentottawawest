@@ -9,11 +9,11 @@ export async function onRequestPost({request,env}){
  if(raw.length>18000)return reply(413,"Message is too long.");
  const data=new URLSearchParams(raw);
  const read=key=>(data.get(key)||"").trim();
- const name=read("name"),email=read("email"),message=read("message");
+ const name=read("name"),email=read("email"),message=read("message"),property=read("property").replace(/[\r\n]/g," ").slice(0,250);
  if(read("website"))return reply(400,"Unable to accept this message.");
  if(!name||name.length>100||!email||email.length>200||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email)||/[\r\n]/.test(email)||!message||message.length>2000)return reply(400,"Please enter your name, a valid email address and a message.");
  try{
- const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:env.INQUIRY_FROM,to:["ac.farhat@gmail.com"],reply_to:email,subject:"RentOttawaWest website inquiry",text:"Name: "+name+"\nEmail: "+email+"\n\n"+message})});
+ const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:env.INQUIRY_FROM,to:["ac.farhat@gmail.com"],reply_to:email,subject:"RentOttawaWest website inquiry",text:"Property: "+(property||"Not specified")+"\nName: "+name+"\nEmail: "+email+"\n\n"+message})});
  if(!response.ok)return reply(502,"Your message could not be sent. Please try again or contact us via live chat.");
  const sent=await response.json();
  if(!sent.id)return reply(502,"Your message could not be confirmed. Please use live chat.");
