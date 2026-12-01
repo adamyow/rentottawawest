@@ -152,8 +152,9 @@ export async function onRequest({request,env}){
  if(request.method==='GET')return manage?(wantsJSON?json(await catalog.load(env)):catalog.page()):(wantsJSON?json(getState(await snapshot(env))):page());
  if(request.method!=='POST')throw new Failure(405,'Method not allowed.');
  if(request.headers.get('Origin')!=='https://'+HOST||request.headers.get('X-Admin-Action')!=='publish'||!request.headers.get('Content-Type')?.startsWith('application/json'))throw new Failure(403,'Invalid request.');
- if(Number(request.headers.get('Content-Length'))>1500000)throw new Failure(413,'Request too large.');
- const raw=await request.text();if(raw.length>1500000)throw new Failure(413,'Request too large.');
+ const limit=manage?9000000:1500000;
+ if(Number(request.headers.get('Content-Length'))>limit)throw new Failure(413,'Request too large.');
+ const raw=await request.text();if(raw.length>limit)throw new Failure(413,'Request too large.');
  let data;try{data=JSON.parse(raw);}catch{throw new Failure(400,'Invalid data.');}
  return json(manage?await catalog.save(env,data):await publish(env,data));
  }catch(e){const status=e instanceof Failure?e.status:500;const error=e instanceof Failure?e.message:'Unexpected admin operation error (ADMIN-01). Check function logs.';return wantsJSON?json({error},status):new Response(error,{status,headers:{...headers,'Content-Type':'text/plain; charset=utf-8'}});}
