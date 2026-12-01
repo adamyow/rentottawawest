@@ -14,22 +14,38 @@ const money=n=>n.toLocaleString('en-CA');
 async function authorize(request,env){
  if(new URL(request.url).hostname!==HOST)throw new Failure(403,'Use the official admin address.');
  if(!env.ACCESS_TEAM_DOMAIN||!env.ACCESS_AUD||!env.ADMIN_EMAIL||!env.GITHUB_CONTENT_TOKEN)throw new Failure(503,'Admin setup incomplete. Configure Cloudflare Access and the required variables.');
- if(!/^[a-z0-9-]+\.cloudflareaccess\.com$/i.test(env.ACCESS_TEAM_DOMAIN))throw new Failure(503,'Invalid Access team domain.');
- const issuer='https://'+env.ACCESS_TEAM_DOMAIN, token=request.headers.get('Cf-Access-Jwt-Assertion')||'';
+ const domain=env.ACCESS_TEAM_DOMAIN.trim().replace(/^https:\/\//i,'').replace(/\/$/,'').toLowerCase();
+ if(!/^[a-z0-9-]+\.cloudflareaccess\.com$/i.test(domain))throw new Failure(503,'Invalid Access team domain.');
+ const issuer='https://'+domain;
+ // Prefer the Access assertion header. If Pages does not forward it, accept
+ // the application cookie only after the same full cryptographic verification.
+ const assertion=request.headers.get('Cf-Access-Jwt-Assertion')?.trim();
+ const cookie=(request.headers.get('Cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('CF_Authorization='))?.slice('CF_Authorization='.length);
+ const token=assertion||cookie||'';
+ if(!token)throw new Failure(401,'Access login not received (AUTH-01). Open the protected admin URL and complete Cloudflare Access login.');
+ let h,p,parts;
  try{
  if(token.length>12000)throw Error();
- const parts=token.split('.');if(parts.length!==3)throw Error();
- const h=JSON.parse(decode(parts[0])),p=JSON.parse(decode(parts[1]));
+ parts=token.split('.');if(parts.length!==3)throw Error();
+ h=JSON.parse(decode(parts[0]));p=JSON.parse(decode(parts[1]));
  if(h.alg!=='RS256'||typeof h.kid!=='string')throw Error();
+ }catch{throw new Failure(401,'Invalid Access token format (AUTH-02). Sign in again.');}
+ let jwk;
+ try{
  const r=await fetch(issuer+'/cdn-cgi/access/certs',{redirect:'error'});
  if(!r.ok)throw Error();
- const jwk=(await r.json()).keys.find(k=>k.kid===h.kid&&k.kty==='RSA');
- if(!jwk)throw Error();
+ jwk=(await r.json()).keys.find(k=>k.kid===h.kid&&k.kty==='RSA');
+ }catch{throw new Failure(503,'Cannot retrieve Access verification keys (AUTH-03). Check the team domain.');}
+ if(!jwk)throw new Failure(401,'Access signing key not recognized (AUTH-04). Check the team domain and sign in again.');
+ try{
  const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
  if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,bytes(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1])))throw Error();
+ }catch{throw new Failure(401,'Access signature verification failed (AUTH-05). Sign in again.');}
  const now=Date.now()/1000;
- if(p.iss!==issuer||!(Array.isArray(p.aud)?p.aud:[p.aud]).includes(env.ACCESS_AUD)||typeof p.exp!=='number'||p.exp<=now||p.nbf>now||p.iat>now+60||typeof p.email!=='string'||p.email.toLowerCase()!==env.ADMIN_EMAIL.trim().toLowerCase())throw Error();
- }catch{throw new Failure(401,'Sign in using the authorized email through Cloudflare Access.');}
+ if(p.iss!==issuer)throw new Failure(401,'Access issuer mismatch (AUTH-06). Check the team domain.');
+ if(!(Array.isArray(p.aud)?p.aud:[p.aud]).includes(env.ACCESS_AUD.trim()))throw new Failure(401,'Access audience mismatch (AUTH-07). Check the application AUD.');
+ if(typeof p.exp!=='number'||!Number.isFinite(p.exp)||p.exp<=now||(p.nbf!==undefined&&(typeof p.nbf!=='number'||p.nbf>now))||(p.iat!==undefined&&(typeof p.iat!=='number'||p.iat>now+60)))throw new Failure(401,'Access session expired or invalid (AUTH-08). Sign in again.');
+ if(typeof p.email!=='string'||p.email.toLowerCase()!==env.ADMIN_EMAIL.trim().toLowerCase())throw new Failure(403,'Access account is not authorized (AUTH-09). Use the configured admin email.');
 }
 async function git(env,path,method='GET',body){
  const r=await fetch(ROOT+path,{method,redirect:'error',headers:{Authorization:'Bearer '+env.GITHUB_CONTENT_TOKEN,Accept:'application/vnd.github+json','User-Agent':'RentOttawaWest-Admin','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
