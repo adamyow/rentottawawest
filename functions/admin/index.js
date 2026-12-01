@@ -30,12 +30,16 @@ async function authorize(request,env){
  h=JSON.parse(decode(parts[0]));p=JSON.parse(decode(parts[1]));
  if(h.alg!=='RS256'||typeof h.kid!=='string')throw Error();
  }catch{throw new Failure(401,'Invalid Access token format (AUTH-02). Sign in again.');}
+ // Reject mismatched claims before contacting the configured key endpoint.
+ // Claims remain untrusted until signature verification succeeds.
+ if(p.iss!==issuer)throw new Failure(401,'Access issuer mismatch (AUTH-06). Verify the team domain in Zero Trust settings.');
+ let r;
+ try{r=await fetch(issuer+'/cdn-cgi/access/certs',{redirect:'manual',headers:{Accept:'application/json'}});}
+ catch{throw new Failure(503,'Access key endpoint network request failed (AUTH-03A).');}
+ if(!r.ok)throw new Failure(503,'Access key endpoint returned HTTP '+r.status+' (AUTH-03B).');
  let jwk;
- try{
- const r=await fetch(issuer+'/cdn-cgi/access/certs',{redirect:'error'});
- if(!r.ok)throw Error();
- jwk=(await r.json()).keys.find(k=>k.kid===h.kid&&k.kty==='RSA');
- }catch{throw new Failure(503,'Cannot retrieve Access verification keys (AUTH-03). Check the team domain.');}
+ try{const body=await r.json();if(!Array.isArray(body.keys))throw Error();jwk=body.keys.find(k=>k.kid===h.kid&&k.kty==='RSA');}
+ catch{throw new Failure(503,'Access key endpoint did not return a valid key set (AUTH-03C).');}
  if(!jwk)throw new Failure(401,'Access signing key not recognized (AUTH-04). Check the team domain and sign in again.');
  try{
  const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
