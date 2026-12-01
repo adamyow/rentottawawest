@@ -52,14 +52,24 @@ async function authorize(request,env){
  if(typeof p.email!=='string'||p.email.toLowerCase()!==env.ADMIN_EMAIL.trim().toLowerCase())throw new Failure(403,'Access account is not authorized (AUTH-09). Use the configured admin email.');
 }
 async function git(env,path,method='GET',body){
- const r=await fetch(ROOT+path,{method,redirect:'error',headers:{Authorization:'Bearer '+env.GITHUB_CONTENT_TOKEN,Accept:'application/vnd.github+json','User-Agent':'RentOttawaWest-Admin','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
- if(!r.ok)throw new Failure([409,422].includes(r.status)?409:502,'GitHub operation failed ('+r.status+'). Check permissions or reload the editor.');
- return r.json();
+ const stage=path.startsWith('/git/ref')?'reference':path.startsWith('/git/commits')?'commit':path.startsWith('/contents/')?'content':path.startsWith('/git/trees')?'tree':path.startsWith('/git/blobs')?'blob':'publish';
+ let r;
+ try{r=await fetch(ROOT+path,{method,redirect:'manual',headers:{Authorization:'Bearer '+env.GITHUB_CONTENT_TOKEN.trim(),Accept:'application/vnd.github+json','User-Agent':'RentOttawaWest-Admin','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});}
+ catch{throw new Failure(502,'GitHub connection failed at '+stage+' (GIT-01).');}
+ if(!r.ok)throw new Failure([409,422].includes(r.status)?409:502,'GitHub '+stage+' returned HTTP '+r.status+' (GIT-02). Check repository token access if 401, 403 or 404.');
+ try{return await r.json();}catch{throw new Failure(502,'GitHub '+stage+' did not return JSON (GIT-03).');}
 }
 async function snapshot(env){
- const head=(await git(env,'/git/ref/heads/main')).object.sha;
+ const ref=await git(env,'/git/ref/heads/main');
+ const head=ref?.object?.sha;
+ if(typeof head!=='string'||! /^[a-f0-9]{40}$/.test(head))throw new Failure(502,'GitHub branch reference has unexpected format (GIT-04).');
  const commit=await git(env,'/git/commits/'+head);
- const contents=await Promise.all(files.map(async f=>decode((await git(env,'/contents/'+f+'?ref='+head)).content.replace(/\s/g,''))));
+ if(typeof commit?.tree?.sha!=='string')throw new Failure(502,'GitHub commit has no tree reference (GIT-05).');
+ const contents=await Promise.all(files.map(async f=>{
+ const result=await git(env,'/contents/'+f+'?ref='+head);
+ if(typeof result?.content!=='string'||result.encoding!=='base64')throw new Failure(502,'GitHub file response has unexpected encoding (GIT-06): '+f);
+ try{return decode(result.content.replace(/\s/g,''));}catch{throw new Failure(502,'GitHub file could not be decoded (GIT-07): '+f);}
+ }));
  return {head,tree:commit.tree.sha,contents};
 }
 function match(s,re){const m=s.match(re);if(!m)throw new Failure(409,'Site layout has changed. The editor needs updating.');return m[1];}
@@ -143,5 +153,5 @@ export async function onRequest({request,env}){
  const raw=await request.text();if(raw.length>1500000)throw new Failure(413,'Request too large.');
  let data;try{data=JSON.parse(raw);}catch{throw new Failure(400,'Invalid data.');}
  return json(await publish(env,data));
- }catch(e){const status=e instanceof Failure?e.status:500;const error=e instanceof Failure?e.message:'Unable to complete the admin operation.';return wantsJSON?json({error},status):new Response(error,{status,headers:{...headers,'Content-Type':'text/plain; charset=utf-8'}});}
+ }catch(e){const status=e instanceof Failure?e.status:500;const error=e instanceof Failure?e.message:'Unexpected admin operation error (ADMIN-01). Check function logs.';return wantsJSON?json({error},status):new Response(error,{status,headers:{...headers,'Content-Type':'text/plain; charset=utf-8'}});}
 }
