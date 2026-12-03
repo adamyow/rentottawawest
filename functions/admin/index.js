@@ -1,3 +1,4 @@
+import {createSales} from '../../lib/sales.js';
 import {createCatalog} from '../../lib/catalog.js';
 const ROOT='https://api.github.com/repos/adamyow/rentottawawest', HOST='rentottawawest.ca';
 const files=['public/index.html','public/rentals/11-khymer-court/index.html','public/contact/index.html'];
@@ -143,19 +144,21 @@ function page(){
  const html='<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>RentOttawaWest Admin</title><link rel="stylesheet" href="/admin-editor.css"></head><body><main><header><h1>RentOttawaWest · Admin</h1><a href="/">View website</a><a href="/cdn-cgi/access/logout">Sign out</a></header><p class="muted">11 Khymer Court · Manage the existing listing. Publishing commits updates to GitHub for Cloudflare deployment. <a href="/admin/?manage=1">Manage all properties / Add property</a></p><p id="status" role="status" aria-live="polite">Loading listing…</p><form id="editor" hidden><section><h2>Property information</h2><label>Listing title<input id="title" maxlength="160" required></label><label>Property summary<textarea id="description" maxlength="1300" rows="5" required></textarea></label><label>Availability<select id="availability"><option value="inquire">Inquire for current availability</option><option value="available">Available now</option><option value="upcoming">Upcoming availability</option><option value="rented">Currently rented</option></select></label><p class="muted">The 30-night minimum and privacy/access disclosures remain separate. Availability does not disable inquiry forms.</p></section><section><h2>Monthly pricing (CAD)</h2><div class="grid">'+terms.map((t,i)=>'<label>'+t+' · '+types[i]+'<input id="rate'+i+'" type="number" min="100" max="50000" step="1" required></label>').join('')+'</div><p class="muted">All-inclusive rates. Listing, homepage, search data and application options update together.</p></section><section><h2>Photographs</h2><label>Homepage cover<select id="cover"></select></label><div id="gallery"></div><label>Replace an existing photo<select id="replacePhoto"><option value="">No replacement</option></select></label><label>New image (JPEG, PNG or WebP)<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><p class="muted">One optional replacement per publish. Images are resized in your browser.</p></section><section><h2>Inquiries and traffic</h2><p><a href="https://dashboard.tawk.to/">Live chat dashboard</a> · <a href="https://mail.google.com/">Email inbox</a> · <a href="https://dash.cloudflare.com/">Cloudflare analytics</a> · <a href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener noreferrer">Google Analytics</a> · <a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Google Search Console</a></p><p class="muted">Formal screening stays with SingleKey. This editor does not store tenant records.</p></section><div class="sticky"><button id="save" type="submit">Publish changes</button> <button id="reload" type="button" class="secondary">Reload</button></div></form></main><script src="/admin-editor.js" defer></script></body></html>';
  return new Response(html,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"}});
 }
+const sales=createSales({git,snapshot,decode,bytes,Failure,headers});
 const catalog=createCatalog({git,snapshot,decode,bytes,Failure,json,headers});
 export async function onRequest({request,env}){
  const wantsJSON=request.headers.get('Accept')?.includes('application/json')||request.method==='POST';
  try{
  await authorize(request,env);
- const manage=new URL(request.url).searchParams.get('manage')==='1';
+ const manage=new URL(request.url).searchParams.get('manage')==='1'; const sale=new URL(request.url).searchParams.get('sales')==='1';
+ if(request.method==='GET'&&sale)return wantsJSON?json(await sales.load(env)):sales.page();
  if(request.method==='GET')return manage?(wantsJSON?json(await catalog.load(env)):catalog.page()):(wantsJSON?json(getState(await snapshot(env))):page());
  if(request.method!=='POST')throw new Failure(405,'Method not allowed.');
  if(request.headers.get('Origin')!=='https://'+HOST||request.headers.get('X-Admin-Action')!=='publish'||!request.headers.get('Content-Type')?.startsWith('application/json'))throw new Failure(403,'Invalid request.');
- const limit=manage?9000000:1500000;
+ const limit=manage||sale?9000000:1500000;
  if(Number(request.headers.get('Content-Length'))>limit)throw new Failure(413,'Request too large.');
  const raw=await request.text();if(raw.length>limit)throw new Failure(413,'Request too large.');
  let data;try{data=JSON.parse(raw);}catch{throw new Failure(400,'Invalid data.');}
- return json(manage?await catalog.save(env,data):await publish(env,data));
+ return json(sale?await sales.save(env,data):manage?await catalog.save(env,data):await publish(env,data));
  }catch(e){const status=e instanceof Failure?e.status:500;const error=e instanceof Failure?e.message:'Unexpected admin operation error (ADMIN-01). Check function logs.';return wantsJSON?json({error},status):new Response(error,{status,headers:{...headers,'Content-Type':'text/plain; charset=utf-8'}});}
 }
