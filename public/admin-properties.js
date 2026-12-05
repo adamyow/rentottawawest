@@ -16,7 +16,7 @@ function listingRows(values=[]){
 }
 function collectLinks(){return Array.from($('listing-links').children).map(row=>({name:row.querySelector('[data-link-name]').value.trim(),url:row.querySelector('[data-link-url]').value.trim()})).filter(v=>v.url);}
 
-function message(t){$('status').textContent=t;}
+function message(t){$('status').textContent=t;$('upload-progress').textContent=t;}
 async function api(method='GET',data){const r=await fetch('/admin/?manage=1',{method,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json',...(data?{'Content-Type':'application/json','X-Admin-Action':'publish'}:{})},...(data?{body:JSON.stringify(data)}:{})});let x;try{x=await r.json();}catch{throw Error('Session expired or server unavailable. Reload and sign in again.');}if(!r.ok)throw Error(x.error||'Request failed');return x;}
 function draftExists(){try{return !!localStorage.getItem(DRAFT);}catch{return false;}}
 function toggleDraft(){$('resume').hidden=!draftExists();}
@@ -27,9 +27,55 @@ function drawPhotos(){const parent=$('photos');parent.replaceChildren();photos.f
 function edit(p=null,local=null){editing=p;const v=p||local||{city:'Ottawa',beds:2,baths:1,area:0,furnishing:'Flexible',status:'inquire',rates:[{term:'12 months',details:'',price:''}],photos:[]};$('form-title').textContent=p?'Edit '+p.address:'Add property';for(const key of textFields)$(key).value=v[key]??'';for(const k of ['beds','baths','area'])$(k).value=v[k]??'';$('availability').value=v.status||'inquire';listingRows(v.links??(v.external?[{name:'External advertisement',url:v.external}]:[]));$('slug').readOnly=!!p;rateRows=(v.rates||[]).map(r=>({...r}));photos=(p?.photos||[]).map(x=>({...x}));$('photo-file').value='';$('photo-alt').value='';$('draft').hidden=!!p;$('unpublish').hidden=!p?.published;$('publish').textContent=p?.published?'Publish changes':'Publish listing';drawRates();drawPhotos();$('list').hidden=true;$('property-editor').hidden=false;message(p?'Editing '+p.address:'Create a new rental listing.');window.scrollTo(0,0);}
 function collect(published){const p={published,links:collectLinks(),status:$('availability').value,rates:rateRows.map(r=>({...r,price:r.price===''?0:Number(r.price)})),photos:photos.map(x=>({...x}))};for(const k of textFields)p[k]=$(k).value.trim();for(const k of ['beds','baths','area'])p[k]=Number($(k).value);return p;}
 function closeEditor(){$('property-editor').hidden=true;$('list').hidden=false;editing=null;message('Ready to manage properties.');toggleDraft();}
-function lock(on){busy=on;for(const id of ['publish','preview','draft','unpublish','cancel','add-rate'])$(id).disabled=on;}
+function lock(on){busy=on;for(const id of ['publish','preview','draft','unpublish','cancel','add-rate','photo-file','photo-alt'])$(id).disabled=on;}
 async function convert(file){if(file.size>15000000)throw Error('Choose a photo smaller than 15 MB.');const bitmap=await createImageBitmap(file);const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale));c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close();const blob=await new Promise(resolve=>c.toBlob(resolve,'image/webp',.78));if(!blob||blob.type!=='image/webp'||blob.size>1000000)throw Error('Image could not be converted to a WebP under 1 MB.');return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(blob);});}
-async function save(published){if(busy||!state)return;if(published&&!$('property-editor').reportValidity())return;if(!confirm(published?'Publish this property on the public website?':'Remove this listing from the public website? For rented properties, cancel and change Availability instead. The public page will be removed; previous Git history and retained photos remain public.'))return;lock(true);try{message(published?'Preparing listing…':'Unpublishing…');const property=published?collect(true):{...editing,published:false},uploads=[];const files=Array.from($('photo-file').files);if(published&&files.length){if(files.length>8||property.photos.length+files.length>15)throw Error('Upload up to eight at once, maximum 15 photos per property.');for(const [i,file] of files.entries()){message('Preparing photo '+(i+1)+' of '+files.length+'…');const id='p-'+crypto.randomUUID();uploads.push({id,base64:await convert(file)});const prefix=$('photo-alt').value.trim();property.photos.push({id,alt:prefix?prefix+(files.length>1?' '+(i+1):''):''});}if(uploads.reduce((n,u)=>n+u.base64.length,0)>8500000)throw Error('Combined photos are too large; select fewer at once.');}const r=await api('POST',{version:state.version,create:!editing,property,uploads});if(!editing){try{localStorage.removeItem(DRAFT);}catch{}}closeEditor();const loaded=await load();message('Committed '+r.version.slice(0,7)+'. '+(published?'Check Cloudflare Deployments before opening the listing.':'The listing will be removed once Cloudflare deploys.')+(loaded?'':' Reload the dashboard to refresh the property list.'));}catch(e){message(e.message);window.scrollTo(0,0);}finally{lock(false);drawRates();}}
+async function save(published){
+ if(busy||!state)return;
+ if(published&&!$('property-editor').reportValidity())return;
+ const files=published?Array.from($('photo-file').files):[];
+ if(published&&photos.length+files.length>50){message('Maximum 50 photos per property. Remove some photos or select fewer files.');return;}
+ if(!confirm(published?'Publish this property and upload '+files.length+' new photo(s)?':'Remove this listing from the public website? For rented properties, cancel and change Availability instead.'))return;
+ lock(true);let completed=0,slug='',committed=false,selected=[],attempted=false;
+ try{
+  const property=published?collect(true):{...editing,published:false};slug=property.slug;
+  const prefix=$('photo-alt').value.trim(),batches=[];let batch=[],size=0;
+  for(const [i,file] of files.entries()){
+   message('Compressing photo '+(i+1)+' of '+files.length+'…');
+   const id='p-'+crypto.randomUUID(),base64=await convert(file);
+   if(batch.length>=8||size+base64.length>8000000){batches.push(batch);batch=[];size=0;}
+   const alt=prefix?prefix+(files.length>1?' '+(i+1):''):'';
+   batch.push({id,base64,alt});selected.push({id,file});size+=base64.length;
+  }
+  if(batch.length||!batches.length)batches.push(batch);
+  let version=state.version,create=!editing;
+  for(const [i,group] of batches.entries()){
+   property.photos.push(...group.map(({id,alt})=>({id,alt})));
+   message('Uploading batch '+(i+1)+' of '+batches.length+' · '+completed+' of '+files.length+' photos saved…');
+   attempted=true;
+   const r=await api('POST',{version,create,property,uploads:group.map(({id,base64})=>({id,base64}))});
+   version=r.version;create=false;committed=true;completed+=group.length;
+   message('Saved '+completed+' of '+files.length+' photos.');
+  }
+  if(!editing){try{localStorage.removeItem(DRAFT);}catch{}}
+  closeEditor();const loaded=await load();
+  message(published?'Published '+completed+' new photo(s). Cloudflare must deploy the final commit before they appear publicly.'+(loaded?'':' Reload the dashboard.'):'Listing unpublished; deployment pending.');
+ }catch(e){
+  const reason=e.message;
+  if(attempted){
+   try{
+    state=await api();drawList();const saved=state.items.find(p=>p.slug===slug);
+    if(saved&&(committed||selected.some(v=>saved.photos.some(p=>p.id===v.id)))){
+     const ids=new Set(saved.photos.map(p=>p.id));const remaining=selected.filter(v=>!ids.has(v.id));
+     completed=selected.length-remaining.length;
+     edit(saved);
+     const transfer=new DataTransfer();for(const v of remaining)transfer.items.add(v.file);$('photo-file').files=transfer.files;
+     message('Saved '+completed+' of '+files.length+' photos. '+remaining.length+' remaining files selected for retry. '+reason);
+    }else message(reason);
+   }catch{message(reason+' Reload the property and check which photos were saved before retrying.');}
+  }else message(reason);
+  window.scrollTo(0,0);
+ }finally{lock(false);drawRates();}
+}
 $('address').oninput=()=>{if(!editing&&!$('slug').dataset.manual){$('slug').value=$('address').value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80).replace(/-$/,'');}};
 $('slug').oninput=()=>{$('slug').dataset.manual='1';};
 $('add').onclick=()=>{$('slug').dataset.manual='';edit();};
