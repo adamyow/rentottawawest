@@ -268,8 +268,13 @@
     "beds": 3,
     "baths": 3.5,
     "area": 0,
+    "links": [],
     "rates": [],
-    "photos": [],
-    "links": []
+    "photos": [
+      {
+        "id": "p-7b37d3e5-e2c1-4bd3-a608-6d498928b80b",
+        "alt": ""
+      }
+    ]
   }
 ]
