@@ -17,7 +17,7 @@ function listingRows(values=[]){
 function collectLinks(){return Array.from($('listing-links').children).map(row=>({name:row.querySelector('[data-link-name]').value.trim(),url:row.querySelector('[data-link-url]').value.trim()})).filter(v=>v.url);}
 
 function message(t){$('status').textContent=t;$('upload-progress').textContent=t;} function photoMessage(t,kind='info',percent=null){message(t);$('upload-progress').dataset.kind=kind;if(percent!==null){$('upload-meter').hidden=false;$('upload-meter').value=percent;}} function selection(){const n=$('photo-file').files.length;$('photo-selection').textContent=photos.length+' saved · '+n+' selected · '+Math.max(0,50-photos.length)+' slots remaining';$('upload-photos').disabled=busy||!n;}
-async function api(method='GET',data){const r=await fetch('/admin/?manage=1',{method,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json',...(data?{'Content-Type':'application/json','X-Admin-Action':'publish'}:{})},...(data?{body:JSON.stringify(data)}:{})});let x;try{x=await r.json();}catch{throw Error('Session expired or server unavailable. Reload and sign in again.');}if(!r.ok)throw Error(x.error||'Request failed');return x;}
+async function api(method='GET',data){let r;try{r=await fetch('/admin/?manage=1',{method,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json',...(data?{'Content-Type':'application/json','X-Admin-Action':'publish'}:{})},...(data?{body:JSON.stringify(data)}:{})});}catch(e){throw Error('Network request failed: '+e.message);}const raw=await r.text();let x;try{x=JSON.parse(raw);}catch{throw Error('HTTP '+r.status+' — '+(r.redirected?'Login redirect; sign in again.':raw.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,220)||'Empty server response'));}if(!r.ok)throw Error('HTTP '+r.status+' — '+(x.error||x.message||JSON.stringify(x).slice(0,300)));return x;}
 function draftExists(){try{return !!localStorage.getItem(DRAFT);}catch{return false;}}
 function toggleDraft(){$('resume').hidden=!draftExists();}
 function drawList(){const out=$('items');out.replaceChildren();state.items.forEach(p=>{const row=node('div',undefined,'row');if(p.photos.length){const img=node('img');img.src='/rentals/'+p.slug+'/photos/'+p.photos[0].id+'.webp?v='+encodeURIComponent(state.version);img.alt=p.photos[0].alt||p.address;row.append(img);}const label=node('span');label.append(node('strong',p.address),node('div',(p.published?'Published · ':'Unpublished · ')+p.status+' · From $'+Math.min(...p.rates.map(r=>r.price)).toLocaleString('en-CA')+'/month','muted'));row.append(label,button('Edit',()=>edit(p)));if(p.published)row.append(link('View listing','/rentals/'+p.slug+'/'));out.append(row);});$('add').disabled=false;toggleDraft();}
@@ -42,7 +42,7 @@ async function save(published,photoOnly=false){
   for(const [i,file] of files.entries()){
    photoMessage('Compressing photo '+(i+1)+' of '+files.length+'…','info',Math.round(i/files.length*35));
    const id='p-'+crypto.randomUUID(),base64=await convert(file);
-   if(batch.length>=8||size+base64.length>8000000){batches.push(batch);batch=[];size=0;}
+   if(batch.length>=1||size+base64.length>1400000){batches.push(batch);batch=[];size=0;}
    const alt=prefix?prefix+(files.length>1?' '+(i+1):''):'';
    batch.push({id,base64,alt});selected.push({id,file});size+=base64.length;
   }
