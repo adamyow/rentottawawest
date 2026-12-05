@@ -57,9 +57,9 @@ async function git(env,path,method='GET',body){
  const stage=path.startsWith('/git/ref')?'reference':path.startsWith('/git/commits')?'commit':path.startsWith('/contents/')?'content':path.startsWith('/git/trees')?'tree':path.startsWith('/git/blobs')?'blob':'publish';
  let r;
  try{r=await fetch(ROOT+path,{method,redirect:'manual',headers:{Authorization:'Bearer '+env.GITHUB_CONTENT_TOKEN.trim(),Accept:'application/vnd.github+json','User-Agent':'RentOttawaWest-Admin','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});}
- catch{throw new Failure(502,'GitHub connection failed at '+stage+' (GIT-01).');}
- if(!r.ok)throw new Failure([409,422].includes(r.status)?409:502,'GitHub '+stage+' returned HTTP '+r.status+' (GIT-02). Check repository token access if 401, 403 or 404.');
- try{return await r.json();}catch{throw new Failure(502,'GitHub '+stage+' did not return JSON (GIT-03).');}
+ catch(e){console.error('GitHub network failure',stage,method,e.name,e.message);throw new Failure(424,'GitHub connection failed at '+stage+' (GIT-01).');}
+ if(!r.ok){let detail='';try{const x=await r.json();detail=typeof x.message==='string'?x.message.slice(0,240):'';}catch{} console.error('GitHub rejected request',stage,method,r.status,detail,r.headers.get('x-github-request-id'));throw new Failure([409,422].includes(r.status)?409:424,'GitHub '+stage+' returned HTTP '+r.status+' (GIT-02). '+detail);}
+ try{const result=await r.json();console.log('GitHub operation OK',stage,method,r.status);return result;}catch{console.error('GitHub response not JSON',stage,method,r.status);throw new Failure(424,'GitHub '+stage+' did not return JSON (GIT-03).');}
 }
 async function snapshot(env){
  const ref=await git(env,'/git/ref/heads/main');
@@ -164,5 +164,5 @@ export async function onRequest({request,env}){
  const raw=await request.text();if(raw.length>limit)throw new Failure(413,'Request too large.');
  let data;try{data=JSON.parse(raw);}catch{throw new Failure(400,'Invalid data.');}
  return json(sale?await sales.save(env,data):manage?await catalog.save(env,data):await publish(env,data));
- }catch(e){const status=e instanceof Failure?e.status:500;const error=e instanceof Failure?e.message:'Unexpected admin operation error (ADMIN-01). Check function logs.';return wantsJSON?json({error},status):new Response(error,{status,headers:{...headers,'Content-Type':'text/plain; charset=utf-8'}});}
+ }catch(e){const status=e instanceof Failure?e.status:500;const error=e instanceof Failure?e.message:'Unexpected admin operation error (ADMIN-01). Check function logs.';console.error('Admin operation failed',request.method,status,error);return wantsJSON?json({error},status===502?424:status):new Response(error,{status,headers:{...headers,'Content-Type':'text/plain; charset=utf-8'}});}
 }
