@@ -16,6 +16,7 @@
     "beds": 2,
     "baths": 1.5,
     "area": 0,
+    "links": [],
     "rates": [
       {
         "term": "Monthly rent",
@@ -23,7 +24,11 @@
         "price": 2250
       }
     ],
-    "photos": [],
-    "links": []
+    "photos": [
+      {
+        "id": "p-2d4d8a03-7db2-4111-ac18-8c415351f4be",
+        "alt": ""
+      }
+    ]
   }
 ]
