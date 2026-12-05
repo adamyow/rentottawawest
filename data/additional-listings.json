@@ -129,15 +129,21 @@
     "features": "Single-detached home\n4 bedrooms\n3.5 bathrooms\nApproximately 2,400 sq. ft.\nEstablished Tanglewood neighbourhood",
     "access": "",
     "utilities": "",
-    "furnishing": "Not specified",
-    "status": "inquire",
+    "furnishing": "Semi-furnished",
+    "status": "rented",
     "published": true,
     "external": "",
     "beds": 4,
     "baths": 3.5,
     "area": 2400,
     "links": [],
-    "rates": [],
+    "rates": [
+      {
+        "term": "Yearly",
+        "details": "",
+        "price": 3450
+      }
+    ],
     "photos": [
       {
         "id": "p-021c7cbe-db67-4e14-ac29-5bde5f16897d",
