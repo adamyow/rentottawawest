@@ -34,7 +34,7 @@ function drawList(){
  };
  const fixed=state.fixed||[];
  for(const p of fixed.filter(p=>p.edit==='/admin/'))addRow({...p,editUrl:p.edit});
- for(const p of state.items)addRow({address:p.address,thumbnail:p.photos.length?'/rentals/'+p.slug+'/photos/'+p.photos[0].id+'.webp':'',thumbnailAlt:p.photos[0]?.alt,subtitle:(p.published?'Published · ':'Unpublished · ')+({inquire:'Inquire for availability',available:'Available now',upcoming:'Upcoming availability',rented:'Currently rented',unavailable:'Currently not available'}[p.status]||p.status)+' · From $'+Math.min(...p.rates.map(r=>r.price)).toLocaleString('en-CA')+'/month',editAction:()=>edit(p),view:p.published?'/rentals/'+p.slug+'/':''});
+ for(const p of state.items)addRow({address:p.address,thumbnail:p.photos.length?'/rentals/'+p.slug+'/photos/'+p.photos[0].id+'.webp':'',thumbnailAlt:p.photos[0]?.alt,subtitle:(p.published?'Published · ':'Unpublished · ')+({inquire:'Inquire for availability',available:'Available now',upcoming:'Upcoming availability',rented:'Currently rented',unavailable:'Currently not available'}[p.status]||p.status)+(p.rates.length?' · From $'+Math.min(...p.rates.map(r=>r.price)).toLocaleString('en-CA')+'/month':' · Contact for price'),editAction:()=>edit(p),view:p.published?'/rentals/'+p.slug+'/':''});
  for(const p of fixed.filter(p=>p.edit!=='/admin/'))addRow({...p,editUrl:p.edit});
  $('add').disabled=false;toggleDraft();
 }

@@ -118,5 +118,26 @@
         "alt": ""
       }
     ]
+  },
+  {
+    "slug": "112-nestow-drive",
+    "address": "112 Nestow Drive",
+    "city": "Ottawa",
+    "postal": "",
+    "title": "Spacious 4-bedroom detached home for rent in Tanglewood, Nepean",
+    "description": "Discover generous living space in this single-detached home on Nestow Drive in Tanglewood, an established residential neighbourhood in Nepean. With approximately 2,400 square feet, four bedrooms and three and a half bathrooms, the home offers room for everyday living, working from home and hosting guests.\nEnjoy convenient access to the Merivale Road shopping corridor, grocery stores, restaurants and everyday services. Nearby parks, schools, public transit and the Nepean Sportsplex provide a variety of recreation and commuting options. Algonquin College and the surrounding west-end amenities are also within the broader area.\nA practical choice for anyone seeking the space of a detached home in a well-established Ottawa neighbourhood. Contact us directly to discuss rental terms and availability.",
+    "features": "Single-detached home\n4 bedrooms\n3.5 bathrooms\nApproximately 2,400 sq. ft.\nEstablished Tanglewood neighbourhood",
+    "access": "",
+    "utilities": "",
+    "furnishing": "Not specified",
+    "status": "inquire",
+    "published": true,
+    "external": "",
+    "beds": 4,
+    "baths": 3.5,
+    "area": 2400,
+    "rates": [],
+    "photos": [],
+    "links": []
   }
 ]
