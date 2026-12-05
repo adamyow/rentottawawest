@@ -250,5 +250,26 @@
         "alt": ""
       }
     ]
+  },
+  {
+    "slug": "500-rosehill-avenue",
+    "address": "500 Rosehill Avenue",
+    "city": "Ottawa",
+    "postal": "",
+    "title": "Upgraded 3-bedroom end-unit townhouse for rent in Fairwinds, Stittsville",
+    "description": "Enjoy the comfort of an upgraded end-unit townhouse in Fairwinds, a residential community in north Stittsville near Kanata. With three bedrooms, three and a half bathrooms and a finished basement, this home offers flexible living space for everyday life, entertaining and working remotely.\nThe upgraded kitchen features a built-in dining bench that creates an inviting spot for everyday meals. A dedicated home office near the entrance provides a convenient workspace separate from the main living areas. Downstairs, the finished basement includes an additional room and a recreation area, offering space for hobbies, relaxation or a flexible secondary living area.\nThe oversized backyard is a standout feature, with a custom-built gazebo for outdoor gatherings and a large shed for additional storage. The end-unit setting offers the benefit of extra outdoor space.\nEnjoy nearby Rosehill Park, neighbourhood schools and pathways, shopping and restaurants along Hazeldean Road, Tanger Outlets and the Canadian Tire Centre. Convenient access to Highway 417 connects the community with Kanata's employment areas and the rest of Ottawa. This home combines a practical interior layout with an unusually generous outdoor setting in Ottawa's west end.",
+    "features": "End-unit townhouse\n3 bedrooms and 3.5 bathrooms\nUpgraded kitchen\nBuilt-in dining bench\nDedicated home office near entrance\nFinished basement with additional room and recreation area\nOversized backyard\nCustom-built gazebo\nLarge storage shed",
+    "access": "",
+    "utilities": "",
+    "furnishing": "Not specified",
+    "status": "unavailable",
+    "published": true,
+    "external": "",
+    "beds": 3,
+    "baths": 3.5,
+    "area": 0,
+    "rates": [],
+    "photos": [],
+    "links": []
   }
 ]
