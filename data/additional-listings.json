@@ -11,7 +11,7 @@
     "utilities": "Utilities are extra. Last month's rent deposit: $2,250, payable after the rental agreement is signed.",
     "furnishing": "Unfurnished",
     "status": "unavailable",
-    "published": false,
+    "published": true,
     "external": "",
     "beds": 2,
     "baths": 1.5,
