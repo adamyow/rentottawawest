@@ -96,8 +96,8 @@ function render(snap,d){
  const flag='<p class="availability" data-admin-availability="'+d.availability+'">'+a+'</p>';
  const marker=home.match(/<!-- legacy-rental:start -->([\s\S]*?)<!-- legacy-rental:end -->/);if(!marker)throw new Failure(409,'Rental card marker missing.');const fullHome=home;home=marker[1];
  home=replace(home,/<h3>[^<]+<\/h3>/,'<h3>'+t+'</h3>');
- home=home.replace(/<p class="(?:subtle|availability)" data-admin-availability="[^"]+">[^<]*<\/p>/g,'');
- home=replace(home,/<p class="price">From \$[\d,]+\/month<\/p>/,flag+'<p class="price">From $'+low+'/month</p>');
+ home=home.replace(/<(p|a) class="(?:subtle|availability)" data-admin-availability="[^"]+"[^>]*>[^<]*<\/\1>/g,'');
+ home=replace(home,/<p class="price">From \$[\d,]+\/month<\/p>/,flag.replace('<p ','<a href="#rental-contact" style="text-decoration:none;display:inline-block" ').replace('</p>','</a>')+'<p class="price">From $'+low+'/month</p>');
  listing=replace(listing,/<h1>[^<]+<\/h1>/,'<h1>'+t+'</h1>');
  listing=replace(listing,/<h2>About the home<\/h2><p>[^<]+<\/p>/,'<h2>About the home</h2><p>'+desc+'</p>');
  listing=replace(listing,/<p class="price">From \$[\d,]+<\/p>/,'<p class="price">From $'+low+'</p>');
@@ -155,7 +155,7 @@ export async function onRequest({request,env}){
  try{
  await authorize(request,env);
  const manage=new URL(request.url).searchParams.get('manage')==='1'; const sale=new URL(request.url).searchParams.get('sales')==='1';
- if(request.method==='GET'&&sale)return wantsJSON?json(await sales.load(env)):sales.page();
+ if(sale){if(request.method==='GET'&&!wantsJSON)return Response.redirect('https://'+HOST+'/admin/?manage=1',302);throw new Failure(410,'The property is now managed as two rentals.');}
  if(request.method==='GET')return manage?(wantsJSON?json(await catalog.load(env)):catalog.page()):(wantsJSON?json(getState(await snapshot(env))):page());
  if(request.method!=='POST')throw new Failure(405,'Method not allowed.');
  if(request.headers.get('Origin')!=='https://'+HOST||request.headers.get('X-Admin-Action')!=='publish'||!request.headers.get('Content-Type')?.startsWith('application/json'))throw new Failure(403,'Invalid request.');

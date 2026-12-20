@@ -266,5 +266,65 @@
         "alt": ""
       }
     ]
+  },
+  {
+    "slug": "97-alma-street-west-main",
+    "address": "97 Alma Street West – Main Level",
+    "city": "Kemptville",
+    "postal": "",
+    "title": "Brand-new 2-bedroom main-level home for rent in Kemptville",
+    "description": "Enjoy the main level of a newly built two-unit home on a corner lot in Kemptville. Approximately 1,200 sq. ft. of gross floor area, with two bedrooms, one full bathroom and an open-concept kitchen, living and dining area. The home is currently under construction.\nExpected availability: April 1, 2027, subject to construction completion and occupancy approvals.\nEach unit has its own entrance and separate utilities. Enjoy residential living in Kemptville with convenient access to local amenities.",
+    "features": "Two bedrooms\nOne full bathroom\nApproximately 1,200 sq. ft. (gross floor area)\nSeparate private entrance\nSeparate utilities\nMain-level living",
+    "access": "Private entrance; each unit is rented separately.",
+    "utilities": "Utilities are separate and paid by the tenant in addition to rent.",
+    "furnishing": "Not specified",
+    "status": "upcoming",
+    "published": true,
+    "external": "",
+    "beds": 2,
+    "baths": 1,
+    "area": 1200,
+    "links": [],
+    "rates": [],
+    "photos": [
+      {
+        "id": "p-alma-construction-1",
+        "alt": "97 Alma Street West — actual construction, current condition"
+      },
+      {
+        "id": "p-alma-construction-2",
+        "alt": "97 Alma Street West — actual construction, current condition"
+      }
+    ]
+  },
+  {
+    "slug": "97-alma-street-west-lower",
+    "address": "97 Alma Street West – Lower Level",
+    "city": "Kemptville",
+    "postal": "",
+    "title": "Brand-new 2-bedroom walkout apartment for rent in Kemptville",
+    "description": "A spacious new lower-level walkout rental in a two-unit home on a corner lot in Kemptville. Approximately 1,200 sq. ft. of gross floor area, with two bedrooms, one full bathroom and an open-concept kitchen, living and dining area. The home is currently under construction.\nExpected availability: April 1, 2027, subject to construction completion and occupancy approvals.\nEach unit has its own entrance and separate utilities. Enjoy residential living in Kemptville with convenient access to local amenities.",
+    "features": "Two bedrooms\nOne full bathroom\nApproximately 1,200 sq. ft. (gross floor area)\nSeparate private entrance\nSeparate utilities\nWalkout lower level",
+    "access": "Private entrance; each unit is rented separately.",
+    "utilities": "Utilities are separate and paid by the tenant in addition to rent.",
+    "furnishing": "Not specified",
+    "status": "upcoming",
+    "published": true,
+    "external": "",
+    "beds": 2,
+    "baths": 1,
+    "area": 1200,
+    "links": [],
+    "rates": [],
+    "photos": [
+      {
+        "id": "p-alma-construction-1",
+        "alt": "97 Alma Street West — actual construction, current condition"
+      },
+      {
+        "id": "p-alma-construction-2",
+        "alt": "97 Alma Street West — actual construction, current condition"
+      }
+    ]
   }
 ]
