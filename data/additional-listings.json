@@ -286,16 +286,7 @@
     "area": 1200,
     "links": [],
     "rates": [],
-    "photos": [
-      {
-        "id": "p-alma-construction-1",
-        "alt": "97 Alma Street West — actual construction, current condition"
-      },
-      {
-        "id": "p-alma-construction-2",
-        "alt": "97 Alma Street West — actual construction, current condition"
-      }
-    ]
+    "photos": []
   },
   {
     "slug": "97-alma-street-west-lower",
@@ -316,15 +307,6 @@
     "area": 1200,
     "links": [],
     "rates": [],
-    "photos": [
-      {
-        "id": "p-alma-construction-1",
-        "alt": "97 Alma Street West — actual construction, current condition"
-      },
-      {
-        "id": "p-alma-construction-2",
-        "alt": "97 Alma Street West — actual construction, current condition"
-      }
-    ]
+    "photos": []
   }
 ]
